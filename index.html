@@ -513,7 +513,7 @@
                     <a class="source-link" href="https://github.com/EtherealBian/cone-fdk" aria-label="GitHub: ConeFDK: Chest CBCT Reconstruction">GitHub <svg class="icon" width="14" height="14" aria-hidden="true"><use href="#out" /></svg></a>
                   </div>
                 </div>
-                <p class="project-summary">在 <strong>NVIDIA DGX Spark</strong> 上，用 CUDA 和 cuFFT 将 644 幅胸部实测投影重建为 256³ 体积。反投影耗时 <strong>46.45 ms</strong>，与 RTK 参考重建的全体积相对 L2 误差为 <strong>0.01761%</strong>。</p>
+                <p class="project-summary">用 C++ 和 CUDA 实现 <strong>FDK 三维重建算法</strong>，从不同角度采集的二维 X 射线投影重建三维胸部影像。用 cuFFT 批量滤波，再用 CUDA 核函数并行反投影，计算各个体素的值。</p>
                 <ul class="tags" aria-label="Technology stack" lang="en">
                   <li data-technology="CUDA">CUDA C++</li>
                   <li>cuFFT</li>
@@ -537,7 +537,7 @@
                     <a class="source-link" href="https://github.com/EtherealBian/spark-fuse" aria-label="GitHub: SparkFuse">GitHub <svg class="icon" width="14" height="14" aria-hidden="true"><use href="#out" /></svg></a>
                   </div>
                 </div>
-                <p class="project-summary">将 PyTorch 推理子图编译为 CUDA C++，把每层 Q、K、V 投影合为一次 INT8 矩阵乘法。在 DGX Spark 上，四层 BERT 的 GPU 内核启动从 <strong>233 次降至 64 次</strong>，输出与量化基线逐字节一致。</p>
+                <p class="project-summary">开发 <strong>PyTorch 推理子图编译器</strong>，从计算图中识别可以融合的算子，为它们生成 CUDA C++ 代码。在 BERT 中，让 Q、K、V 共用一份量化输入，每层用一次 INT8 矩阵乘法算出三路投影。</p>
                 <ul class="tags" aria-label="Technology stack" lang="en">
                   <li>torch.export</li>
                   <li data-technology="CUDA">CUDA C++</li>
