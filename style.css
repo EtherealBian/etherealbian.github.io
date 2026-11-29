@@ -1556,25 +1556,13 @@ details[open] > summary .icon {
     gap: 2px 9px;
   }
 }
-/* CT study plate: preserve the complete scientific field of view. */
-.project .ct-sweep, .evidence .ct-sweep {display:grid;place-items:center;background:#171919;overflow:hidden}
-.ct-sweep picture {width:100%;height:100%;display:grid;grid-template: minmax(0,1fr) / minmax(0,1fr);place-items:center;min-height:0}
-.ct-sweep picture > img {grid-area:1 / 1;min-height:0;min-width:0}
-.ct-sweep picture > source {display:none}
-.project .ct-sweep img,.evidence .ct-sweep img {width:100%;height:100%;object-fit:contain;max-height:22rem}
-.ct-controls {display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;padding:.45rem .8rem;font: .75rem/1.5 ui-monospace,monospace}
-.ct-controls button {font:inherit;color:inherit;background:transparent;border:1px solid currentColor;padding:.15rem .6rem;cursor:pointer}
-
-/* Plates 03–09 use one viewBox. The live CT window is registered to its
-   static SVG slice (95,164,230,230 in 1080 × 720), including with JS off. */
+/* Keep project plates aligned; show the entire orbit against its native background. */
 .project .atlas-cover {aspect-ratio:3/2;box-sizing:content-box;height:auto}
-.project .atlas-cover.ct-sweep {display:block;background:#fff}
-/* Keep the sweep operable without a separate caption/controls row. */
+.project .atlas-cover > img {display:block;max-height:none}
 .ct-cover-frame {position:relative}
-.ct-motion {position:absolute;top:54%;left:4%;transform:translateY(-100%);width:28px;height:28px;border:1px solid #8da19a;border-radius:50%;background:#152424;color:#fff;cursor:pointer}
+.project .lung-orbit, .evidence .lung-orbit {position:relative;display:block;aspect-ratio:3/2;background:#090d10;padding:0;overflow:hidden}
+.lung-orbit picture {position:absolute;inset:0;display:block}
+.lung-orbit picture img {display:block;width:100%;height:100%;max-height:none;object-fit:contain}
+.ct-motion {position:absolute;bottom:10px;left:10px;width:40px;height:40px;border:1px solid #6b7779;border-radius:50%;background:#151d21;color:#fff;cursor:pointer}
 .ct-motion::before {content:"";display:block;margin:auto;width:8px;height:10px;box-sizing:border-box;border-inline:3px solid currentColor}
 .ct-motion[data-playing="false"]::before {width:0;height:0;border:5px solid transparent;border-left:8px solid currentColor;border-right:0}
-@media (hover:hover) { .ct-cover-frame:not(:hover):not(:focus-within) .ct-motion {opacity:0} }
-.project .atlas-cover > img {display:block;max-height:none}
-.project .atlas-cover > .atlas-slice {position:absolute;left:8.796296%;top:22.777778%;width:21.296296%;height:auto;aspect-ratio:1;pointer-events:none}
-.project .atlas-cover > .atlas-slice img {display:block;width:100%;height:100%;max-height:none}

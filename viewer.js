@@ -33,7 +33,7 @@
       return;
     event.preventDefault();
     const figure = a.closest("figure,article");
-    const caption = figure?.querySelector(".plate-head b,h3")?.textContent.trim();
+    const caption = (figure?.querySelector(".plate-head b,h3") || figure?.querySelector("figcaption b"))?.textContent.trim();
     viewer.querySelector("h2").textContent = caption || "工程图版";
     img.alt = figure?.querySelector("img")?.alt || caption || "工程图版";
     setZoom(false);
@@ -63,18 +63,17 @@
   });
 })();
 
-// 核桃扫层：跟随系统动效偏好，并允许访客单独暂停本图版。
-for (const button of document.querySelectorAll('[data-sweep-toggle]')) {
-  const source = button.closest('article,figure').querySelector('.ct-sweep source');
+// With scripting disabled, <picture> still respects reduced motion and the link opens the still.
+for (const button of document.querySelectorAll('[data-orbit-toggle]')) {
+  const plate = button.parentElement.querySelector('.lung-orbit');
+  const source = plate.querySelector('source');
+  const still = plate.querySelector('img');
   const preference = matchMedia('(prefers-reduced-motion: no-preference)');
   function setMotion(on) {
     source.media = on ? 'all' : 'not all';
-    if (button.classList.contains('ct-motion')) {
-      button.dataset.playing = String(on);
-      button.setAttribute('aria-label', on ? '暂停切片动画' : '播放切片动画');
-    } else {
-      button.textContent = on ? '显示静态图' : '播放扫层动图';
-    }
+    plate.href = on ? source.srcset : still.src;
+    button.dataset.playing = String(on);
+    button.setAttribute('aria-label', on ? '暂停旋转' : '播放旋转');
     button.hidden = false;
   }
   setMotion(preference.matches);

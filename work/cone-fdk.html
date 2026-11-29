@@ -1,101 +1,66 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ConeFDK · CUDA 锥束 CT — EtherealBian 工程图志</title><meta name="description" content="在 NVIDIA DGX Spark 上完成的 CUDA 锥束 CT 项目：用 cuFFT 滤波、体素并行反投影，把 720 幅投影重建成三维核桃，并与 ASTRA 逐体素对照。"><link rel="icon" href="../assets/orbit.svg"><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="../dossier.css?v=ct-intro-1"><script defer src="../viewer.js"></script></head>
-<body class="dossier"><a class="skip" href="#sheet">跳至图志</a><header class="sheet-nav"><div class="sheet-wrap"><a class="brand" href="../index.html"><img src="../assets/orbit.svg" alt="" width="32" height="32">EtherealBian</a><a href="../index.html#cone-fdk">← 返回工程图集</a></div></header>
-<main id="sheet" class="sheet-wrap"><header class="sheet-title"><div class="issue"><span>ENGINEERING RECORD <i>/</i> 07</span><span>Computed tomography</span></div><h1 lang="en">ConeFDK<b>.</b></h1><h2>从 720 幅投影重建一颗核桃</h2><p class="conefdk-intro">ConeFDK 在 NVIDIA DGX Spark（GB10）上完成。下方动图展示同一颗核桃的连续 CT 切片：从外壳扫到隔膜，再到核仁。原生 CUDA 程序直接从投影计算这些切片所在的三维体数据。</p><nav class="bench-links" aria-label="项目阅读入口"><a href="https://github.com/EtherealBian/cone-fdk/blob/3c07af67107c2a5546147ce1a95d69fbc48b122a/platform/spark/QUICKSTART.md">离线复核两个区域 ↗</a><a href="#cuda-acceleration">看 CUDA 怎样加速重建</a><a href="#pore-retained-review">看钴铬逐孔误差</a></nav></header>
-<div class="exhibit-grid"><figure class="evidence"><div class="plate-head"><span>FIG. 07A</span><b>核桃 · 轴向连续切片</b></div><div class="exhibit ct-sweep"><picture><source media="(prefers-reduced-motion: no-preference)" srcset="../assets/conefdk-sweep.gif"><img src="../assets/conefdk-walnut.png" alt="核桃的轴向连续切片；静态替代为三个正交断面。"></picture></div><div class="ct-controls"><a href="../assets/conefdk-walnut.png">查看三视图 ↗</a><button type="button" data-sweep-toggle hidden>显示静态图</button></div><figcaption><span>Alexander Meaney / University of Helsinki · CC BY 4.0，投影经合并像素、归一化与重建。</span><a href="https://doi.org/10.5281/zenodo.6986012">原始数据 ↗</a></figcaption></figure>
-<aside class="readout"><div class="rail-kicker">DGX SPARK <i>/</i> GB10</div><strong>0.02899%</strong><p>512³ 个体素上，CUDA 重建相对 ASTRA 的 L2 差异。</p><dl><dt>重复运行</dt><dd>同一组投影重建两次，输出逐字节一致。</dd><dt>适用范围</dt><dd>比较同一颗核桃的两种重建结果；实物尺寸精度需要独立标定。</dd></dl><a href="https://github.com/EtherealBian/cone-fdk/blob/3c07af67107c2a5546147ce1a95d69fbc48b122a/reports/gb10/walnut-astra.json">核对全体素报告 ↗</a></aside></div>
-<section class="analysis" id="reconstruction-check"><div class="section-label">01 <i>/</i> RECONSTRUCTION</div><h2 id="cuda-acceleration">CUDA 怎样把 720 幅投影重建成三维图像？</h2><ol>
-<li><b>先沿探测器的每一行滤波</b><p>每个 CUDA 线程为一个采样位置加上锥束几何权重，行尾补零；cuFFT 对多行一起做一维傅里叶变换。频域里乘上离散 Ram-Lak 滤波器，再做逆变换，得到可用于反投影的探测器读数。</p></li>
-<li><b>一个线程最多算同一列里的 16 个体素</b><p>对每个角度，固定 (x, y) 的相邻 Z 层共享投影列坐标和几何权重，线程只需为每层求探测器行坐标，再用周围四个采样点做双线性插值。相邻像素的左值和差值预先存在用完的 FFT 缓冲区，避免每个体素反复计算同一对像素的差。</p></li>
-<li><b>三个输出只滤一遍</b><p>192³ 网格重建整颗核桃，512 和 1024 网格各重建一处局部。每批 16 幅投影在 GPU 上只滤波一次，然后交给三个网格分别反投影。滤波从 135 批减到 45 批，反投影内核仍启动 135 次；三个输出均与各自单独重建的结果逐字节一致。</p></li>
-<li><b>分开量滤波时间和进程耗时</b><p>在 DGX Spark 上做六组配对实验，文件缓存已预热。把三个独立任务合计后与共享投影的任务相比，GPU 滤波阶段中位数从 <strong>175.8 降到 57.1 毫秒</strong>。原生进程中位数从 <strong>1.743 降到 0.643 秒</strong>，包括启动、GPU 计算和输出写盘（三个文件或一个结果包），不含哈希校验和 NRRD 导出。两边都用 GPU。</p></li>
-<li id="slab-recovery"><b>算到一半停了，要从头来吗？</b><p>把核桃体数据分成五块重建。写完两块后强制终止进程，重新启动时复用这两块，只算余下三块。恢复出的 512 MiB 体数据与一次跑完的结果逐字节一致。</p></li>
-<li><b>怎样自己复核？</b><p>仓库另附同一颗核桃的两个局部区域，各有原生 CUDA 和 ASTRA 两份数据。只用 Python 标准库就能比对全部 138,948 个体素，不需要 GPU。要逐步核对实现，可以从 <a href="https://github.com/EtherealBian/cone-fdk/blob/81645185b4617c4d09ec103ee6f4ac908287ff4f/src/kernels.cu">CUDA 滤波与反投影内核</a> 和 <a href="https://github.com/EtherealBian/cone-fdk/blob/81645185b4617c4d09ec103ee6f4ac908287ff4f/platform/spark/build_multigrid.py">多网格调度代码</a> 读起。</p></li></ol><div class="bench-links"><a href="https://github.com/EtherealBian/cone-fdk/blob/3c07af67107c2a5546147ce1a95d69fbc48b122a/platform/spark/QUICKSTART.md">离线复核步骤 ↗</a><a href="https://github.com/EtherealBian/cone-fdk/blob/3c07af67107c2a5546147ce1a95d69fbc48b122a/reports/gb10/multigrid-timing.json">六组计时原表 ↗</a><a href="https://github.com/EtherealBian/cone-fdk/blob/c8f958bbfe246db87ae78b127e9d2803fae39c0b/reports/gb10/slab-recovery.json">核对中断与恢复记录 ↗</a><a href="https://github.com/EtherealBian/cone-fdk/releases/download/v0.1.0/walnut-512-viewer.html">下载核桃阅片器 ↗</a></div></section>
-<section class="record-table" id="peak-plane" aria-labelledby="peak-plane-title"><div><div class="section-label">01A <i>/</i> MEASURED WALNUT</div><h2 id="peak-plane-title">两种重建在哪里相差最大？</h2><p>沿核桃的 512 层逐层比较，最大强度差首次出现在体素 (367, 318, 256)。下载证据包后，可以在普通电脑上重算这一层的 262,144 对体素，核对最大差值 4.73596 × 10⁻⁵。</p><div class="bench-links"><a href="https://github.com/EtherealBian/cone-fdk/blob/53ba5dcd3e57a5af7c0f4ec805f168af028b7c3b/platform/spark/QUICKSTART.md#offline-physical-peak">用 Python 复算这一层 ↗</a><a href="https://github.com/EtherealBian/cone-fdk/blob/53ba5dcd3e57a5af7c0f4ec805f168af028b7c3b/reports/gb10/physical-peak-snapshot.json">核对批检记录 ↗</a></div></div>
-<figure class="peak-plot"><img src="../assets/conefdk-walnut-peak.svg" width="540" height="168" loading="lazy" alt="横轴是从 0 到 511 的轴向层号，纵轴是该层 CUDA 与 ASTRA 的最大绝对强度差；红点标出首个最大值，位于 z=256。"><figcaption>每层取一个最大值，按原顺序连线。证据包含全部逐层记录，以及峰值层的两张原始浮点切片。纵轴是重建强度差，不是毫米。</figcaption></figure></section>
-<section class="record-table" id="threshold-review" aria-labelledby="threshold-title"><div><div class="section-label">01B <i>/</i> SIMULATED WALL LOSS</div><h2 id="threshold-title">换个阈值，缺陷范围会变多少？</h2><p>对同一组仿真数据，参考图和待检图各取三个边缘阈值。九种组合都找到一个连通区域，但面积并不固定：达到壁厚损失判定线的网格单元从 253 个到 275 个。重复扫描对照在九组中均为零。</p><div class="bench-links"><a href="https://github.com/EtherealBian/cone-fdk/blob/645ec38b917d687aff3090d819c1227f3ae3bfc8/platform/spark/QUICKSTART.md#offline-threshold-review">不用 GPU，复算全部 22 张图 ↗</a><a href="https://github.com/EtherealBian/cone-fdk/blob/645ec38b917d687aff3090d819c1227f3ae3bfc8/reports/gb10/directory-edge-qualification.json">逐组核对原始记录 ↗</a></div></div>
-<div><table><caption>壁厚损失 ≥ 0.3 mm 的单元数<br>行：参考阈值；列：待检阈值（mm⁻¹）</caption><thead><tr><th scope="col">参考 / 待检</th><th scope="col">0.018</th><th scope="col">0.020</th><th scope="col">0.022</th></tr></thead><tbody>
-<tr><th scope="row">0.018</th><td>262</td><td>271</td><td>275</td></tr>
-<tr><th scope="row">0.020</th><td>254</td><td>263</td><td>272</td></tr>
-<tr><th scope="row">0.022</th><td>253</td><td>255</td><td>263</td></tr>
-</tbody></table><p>另一个边缘无效的对照只有四种组合。其中一组的 14,760 个单元全部无法判定；不能把它读成“没有缺陷”。这些仿真结果不用于估计实物尺寸误差。</p></div></section>
-<section class="record-table" id="physical-batch" aria-labelledby="physical-batch-title"><div><div class="section-label">01C <i>/</i> MEASURED BATCH</div><h2 id="physical-batch-title">换一件实物，还能复核吗？</h2><p>同一颗松果的 720 幅投影重建一次；从中每八幅取一幅，用 90 幅再重建一次。两组分别与同网格的 ASTRA 结果比较；两次重建各选两个局部，直接计算的结果都与整卷裁出的对应区域逐字节一致。</p><div class="bench-links"><a href="https://github.com/EtherealBian/cone-fdk/blob/2a21ad55e867df2f1974747dc94fd5bf0e09a704/platform/spark/QUICKSTART.md#completed-physical-batch">离线复算三组峰值层 ↗</a><a href="https://github.com/EtherealBian/cone-fdk/blob/2a21ad55e867df2f1974747dc94fd5bf0e09a704/reports/gb10/pine-independent.json">松果来源与整卷复核 ↗</a></div></div>
-<div><table><caption>两件实物，三种扫描条件<br>相对 L2：原生 CUDA 与 ASTRA 的整卷强度差异</caption><thead><tr><th scope="col">试件</th><th scope="col">投影数</th><th scope="col">网格</th><th scope="col">相对 L2</th></tr></thead><tbody><tr><th scope="row">核桃</th><td>720</td><td>512³</td><td>0.02899%</td></tr><tr><th scope="row">松果</th><td>90</td><td>256³</td><td>0.07314%</td></tr><tr><th scope="row">同一松果</th><td>720</td><td>256³</td><td>0.02658%</td></tr></tbody></table><p>这是求解器一致性，不是尺寸误差。离线包提供三组最大差异所在层的原始浮点切片，可重算 393,216 对体素。松果投影：<a href="https://doi.org/10.5281/zenodo.6985407">Alexander Meaney / University of Helsinki</a>，CC BY 4.0。</p></div></section>
-<section class="record-table" id="spark-budget" aria-labelledby="spark-budget-title"><div><div class="section-label">01D <i>/</i> SPARK MEMORY BUDGET</div><h2 id="spark-budget-title">同一颗松果，为什么少读了两遍投影？</h2><p>在 DGX Spark 上重建同一组 720 幅投影。把 CUDA 缓冲预算从 64 MiB 调到 384 MiB 后，256 层能一次算完，投影只需读一遍。两种预算生成的整卷逐字节相同。</p><div class="bench-links"><a href="https://github.com/EtherealBian/cone-fdk/blob/89c4f0d7a497e4c66c0bdb7b27775051e8a5e549/reports/gb10/pine-budget-review.json">核对计时和内存用量 ↗</a><a href="https://github.com/EtherealBian/cone-fdk/blob/81645185b4617c4d09ec103ee6f4ac908287ff4f/platform/spark/QUICKSTART.md#dgx-spark-validation">查看 DGX Spark 测试与适用边界 ↗</a></div></div>
-<div><table><caption>松果 · 720 幅投影 · 256³ 网格<br>六组配对，耗时取原生进程中位数</caption><thead><tr><th scope="col">缓冲预算</th><th scope="col">每块最多层数</th><th scope="col">读取遍数</th><th scope="col">耗时</th></tr></thead><tbody><tr><th scope="row">64 MiB</th><td>87</td><td>3</td><td>0.864 秒</td></tr><tr><th scope="row">384 MiB</th><td>256</td><td>1</td><td>0.659 秒</td></tr></tbody></table><p>预算是上限。程序实际持有的 GPU 缓冲峰值分别约为 63.8 和 106.1 MiB；不代表整机内存占用。耗时包括进程启动和结果写盘。</p></div></section>
-<section class="analysis" id="pore-lab"><div class="section-label">02 <i>/</i> MEASUREMENT LAB</div><h2>金属里的每一个孔，都能回到原始切片复核吗？</h2>
-<ol><li><b>先检查测量器</b><p>给定 NIST 发布的孔隙掩膜，CUDA 与独立 CPU 程序在三个钴铬试件的指定区域共核对 602 个连通体，孔隙体素计数差为零。这只验证计量，不验证自动找孔。</p></li>
-<li><b>同一个位置，究竟有几个孔？</b><p>试件 3 的参考标注里，121 和 127 是两个孔。候选 C 把它们连成一个，体积比 121 号孔大了 47.3%。加入相邻切片后，候选 D 把它们分开，但体积仍分别低估了 6.08% 和 15.625%。</p></li>
-<li><b>什么时候才算通过？</b><p>与 NIST 数字参考掩膜比较，预留试件 4、6 必须分别达到全部指标：孔隙率绝对偏差不超过 0.05 个百分点、相对偏差不超过 5%，还要通过重叠度、漏检、体积、等效直径与质心检查。目前三个开发试件都未通过；两个预留试件尚未评分。</p></li></ol>
-<figure class="pore-comparison" id="pore-pair"><div class="pore-plate"><a href="../assets/conefdk-pore-pair.png" aria-label="打开试件 3 同一切片的四格对照原图"><img src="../assets/conefdk-pore-pair.png" width="520" height="551" loading="lazy" alt="同一切片：左上为原始灰度图；右上标注两个孔；左下候选 C 将它们连成粉色一片；右下候选 D 恢复为蓝、黄两个孔。"></a></div><figcaption><span class="section-label">FIG. 07B <i>/</i> SPECIMEN 03</span><h3>两个孔分开了，尺寸还差多少？</h3><p>参考体积为 296、128 个体素。候选 D 测得 278、108 个。图中四格都是第 455 层同一个 29 × 29 像素区域；颜色标记三维连通体，体积由全部切片计算。</p><p>放回整件看：候选 D 在试件 3 匹配到 27 个参考孔中的 25 个，但匹配孔的体积误差 P95 仍有 33.16%，目标为 15%。试件 2 的匹配数则从 71 降到 66。</p><a href="https://doi.org/10.18434/M32162">切片来源：Kim 等 / NIST ↗</a></figcaption></figure>
-<div class="bench-links"><a href="https://github.com/EtherealBian/cone-fdk/blob/measurement-lab/pores/RESULTS-D.md">图中 C、D 的完整对照 ↗</a><a href="https://github.com/EtherealBian/cone-fdk/releases/download/measurement-evidence-2/candidate-D-sample3.zip">下载图中 D 的试件 3 复核包（ZIP，7.5 MB） ↗</a><a href="https://github.com/EtherealBian/cone-fdk/blob/measurement-lab/pores/FINAL-GATE.md">完整验收与停止标准 ↗</a></div><!-- measured-pore-ledger:start -->
-<section class="pore-ledger" id="pore-errors" aria-labelledby="pore-errors-title"><span class="section-label">实验记录 <i>/</i> D → E</span><h3 id="pore-errors-title">换一种边界算法，同一个孔测准了吗？</h3>
-<p id="pore-retained-review"><strong>当前保留 E 作为开发比较基线。</strong>回看 A–H 八种候选，按各自误差最大的试件比较，E 的匹配孔体积误差 P95 最低，为 28.16%，仍高于 15% 的验收线。从原始扫描重新训练并独立复算后，2、3、5 号试件分别通过 10/11、6/11、7/11 项。4、6 号保留件尚未启用。<a href="https://github.com/EtherealBian/cone-fdk/blob/7b9d4bfc9c1ea8fe2750baa1a2b8154bfd09b418/pores/RETAINED-BASELINE.md">核对逐件结果 ↗</a> · <a href="https://github.com/EtherealBian/cone-fdk/blob/7b9d4bfc9c1ea8fe2750baa1a2b8154bfd09b418/pores/EXTERNAL-DATA-INTAKE.md">哪些数据是真正的新试件？ ↗</a></p>
-<p id="pore-external-agreement"><strong>同一个孔，换一份分割能差多少？</strong>四件外部试件上，阈值法 Binary 和 UNet 共同找到 168 个可配对的孔。其中 28 个孔的两份体积各放宽 ±15% 后仍不重叠，四件分别有 8、9、10、1 个。这里比较的是两种分割给出的边界，不是 E 的误差。<a href="https://github.com/EtherealBian/cone-fdk/blob/7b9d4bfc9c1ea8fe2750baa1a2b8154bfd09b418/pores/EXTERNAL-REFERENCE-AGREEMENT.md">核对逐孔体积与 CUDA 重放 ↗</a></p>
-<p>候选 E 按局部纹理选取相似图像块，并在校准时给小孔边界加权。下面逐件比较两种算法：先看全部匹配孔，再看两种算法都找到的同一批孔。验收要求体积绝对相对误差的第 95 百分位（P95）不超过 15%；三个开发试件均未达标。</p>
-<table><caption>各方法的全部匹配孔</caption><thead><tr><th scope="col">开发试件</th><th scope="col">匹配数（D → E）</th><th scope="col">体积误差 P95（D → E）</th></tr></thead><tbody><tr><th scope="row">试件 2</th><td>66 → 67<small>共 73 个参考孔</small></td><td>20.68% → 20.97%</td></tr><tr><th scope="row">试件 3</th><td>25 → 24<small>共 27 个参考孔</small></td><td>33.16% → 28.16%</td></tr><tr><th scope="row">试件 5</th><td>10 → 11<small>共 12 个参考孔</small></td><td>18.73% → 24.76%</td></tr></tbody></table>
-<details><summary>只比较两种算法都匹配到的孔</summary><table><caption>相同参考孔的配对比较</caption><thead><tr><th scope="col">开发试件</th><th scope="col">共同匹配数</th><th scope="col">体积误差 P95（D → E）</th></tr></thead><tbody><tr><th scope="row">试件 2</th><td>66 个<small>新增 1，丢失 0</small></td><td>20.68% → 15.98%</td></tr><tr><th scope="row">试件 3</th><td>24 个<small>新增 0，丢失 1</small></td><td>33.55% → 28.16%</td></tr><tr><th scope="row">试件 5</th><td>10 个<small>新增 1，丢失 0</small></td><td>18.73% → 18.61%</td></tr></tbody></table><p>新增和丢失的匹配没有放进这一行的百分位；它们仍计入正式验收的覆盖率。</p></details>
-<p>再回到每件的 24 张校准切片：试件 2、3、5 分别只有 6、1、0 个体积在 64–127 体素之间、且没有被裁切的小孔。试件 5 并非没有孔，而是这段校准图像里没有可完整测量的该尺寸小孔。<a href="https://github.com/EtherealBian/cone-fdk/blob/ff4d996e3fcc762c00a28ea129272dfca75dd423/pores/SHELL-PILOT.md">查看边界放宽、收紧的对照结果 ↗</a></p>
-<details id="pore-experiment-archive"><summary>展开历次边界实验与失败案例</summary>
-<div id="pore-volume-review"><h3>多看前后两层，能把孔量得更准吗？</h3>
-<p>在同一段 96 层开发图像中，用前后五层共同预测中心层。试件 2 里两种模型都匹配到的 42 个孔，体积误差 P95 从 14.89% 降至 10.96%；试件 3 从 17.19% 升至 24.02%，试件 5 从 17.01% 升至 21.89%。没有替换正式候选。</p>
-<p>回到试件 3 的正式开发区，有 4 个漏配孔的原始灰度对比度达到匹配孔的中位数。与它们重叠最多的预测分别只有 53、60、54、10 个体素，均不到 64 体素的计量下限。</p>
-<p>那么，把小预测沿原图暗区扩大会怎样？在另一段扫描中找回了 0 个参考孔，却新增 33 个未匹配预测，其中 23 个最大重叠的参考孔本身就小于计量下限。保留原算法和下限。</p>
-<p id="pore-mass-review">再用原始灰度估算体积，23 个本来就小的孔中有 20 个没有被推过线：14 个因裁边或邻孔而弃判，只有 6 个靠估值被筛掉。灰度法保住 2 个原来漏配的孔，与只按原始大小排序打平。在原有匹配孔上移动边界，也只有试件 3 的误差 P95 下降。<a href="https://github.com/EtherealBian/cone-fdk/blob/cac216672a7ae6fa321f7d78e311c19b035cc641/pores/RESULTS-MASS.md">核对全部估值、弃判和逐孔结果 ↗</a></p>
-<p id="pore-forward-review">知道孔在哪里时，能预测它周围的灰度吗？三件的校准检查都通过了，试件 2 的边界灰度均方根误差从 0.468 降到 0.167。但反过来用灰度同时修改孔边界，另一段扫描中原本分别能匹配的 42、20、9 个孔，一个也没留下。<a href="https://github.com/EtherealBian/cone-fdk/blob/fa0872c6786f8a6a1acc9304f947b3819c0bbf52/pores/RESULTS-FORWARD.md">查看完整未匹配对象 ↗</a></p>
-<p id="pore-monotone-review">改为只在原边界上分组更新后，三个试件的灰度拟合目标都下降了，分别匹配到 27、9、6 个孔，仍比不修改边界少。该方法不进入正式验收。<a href="https://github.com/EtherealBian/cone-fdk/blob/94672f8efce45356211756292a72c6ee41963a54/pores/RESULTS-MONOTONE.md">核对同一批孔的体积误差 ↗</a></p>
-<p id="pore-interface-review">同一批孔换八个方向预测，试件 3 的体积误差 P95 从 19.36% 降到 17.40%，没有达到预定的 2 个百分点。改为学习边界距离，试件 5 从原基线的 17.01% 升到 26.28%。<a href="https://github.com/EtherealBian/cone-fdk/blob/7ac637a0648bdf5c67d4475daa48e23df3ad543d/pores/RESULTS-ORIENTATION.md">核对八个方向 ↗</a> · <a href="https://github.com/EtherealBian/cone-fdk/blob/7ac637a0648bdf5c67d4475daa48e23df3ad543d/pores/RESULTS-DISTANCE-TARGET.md">核对距离对照 ↗</a></p>
-<p id="pore-catalog-review">试件 5 的 12 个参考孔，把十二项实验中曾经独立匹配的孔合起来只有 11 个，刚够 90% 覆盖线。即使知道正确答案、为每个孔挑最准确的已有预测，体积误差 P95 仍是 14.61%。没有一种原方法同时达到这两项要求；理想值不是可用算法。<a href="https://github.com/EtherealBian/cone-fdk/blob/7ac637a0648bdf5c67d4475daa48e23df3ad543d/pores/RESULTS-OBJECT-CATALOG.md">查看每个孔的候选体积 ↗</a></p>
-<p id="pore-region-review">只在七组预测中按区域选一种，5 号实际匹配 9/12 个孔；即使知道参考答案也最多 10/12，低于所需的 11/12。回到原图，3 号有一个 90 体素的孔在七组预测里都连到了超过 113 万体素的触边结构。<a href="https://github.com/EtherealBian/cone-fdk/blob/a39689ab0c0a7757a3344f0c1453c29b38a0312b/pores/RESULTS-REGION-MEDOID.md">核对实测与理论上限 ↗</a> · <a href="https://github.com/EtherealBian/cone-fdk/blob/a39689ab0c0a7757a3344f0c1453c29b38a0312b/pores/RESULTS-PERSISTENT-MISS.md">定位三个漏配孔 ↗</a></p>
-<p id="pore-profile-review">直接从原图找孔后，5 号找回了此前十二项实验都漏掉的 #62：参考 100 体素，预测 112。3 号匹配到 22/24，但全部匹配孔的体积误差 P95 为 15.58%，仍高于 15%。尝试换用旧方法量边界，5 号的 P95 从 19.31% 降到 16.97%，3 号却变差。<a href="https://github.com/EtherealBian/cone-fdk/blob/46f1e7336b74f7f55e596e92038594a6c67b81d9/pores/RESULTS-LOCAL-PROFILE.md">查看新增匹配 ↗</a> · <a href="https://github.com/EtherealBian/cone-fdk/blob/aa0cea0098d6cfd0a757ac7d89e5e02e3cf1bbce/pores/RESULTS-RECIPROCAL-OBJECT.md">核对边界交换 ↗</a></p>
-<p id="pore-depth-review">把同一组权重放到各试件另一段不重叠的 96 层，不重新训练：2、3、5 号的逐孔体积误差 P95 分别为 23.82%、25.28%、23.27%，都比原区域高。分数能逐个重算，不代表换个深度仍能量准。<a href="https://github.com/EtherealBian/cone-fdk/blob/011b95369e470a7334b9dc6f43418c9f47137b17/pores/RESULTS-CROSS-DEPTH.md">核对两个深度的覆盖率与误差 ↗</a></p>
-<p id="pore-byte-review">如果只看去噪后的中心、最低、最高灰度和试件对比度，完全相同的输入有时会得到相反的参考标签。按这些数判定，在 2、3、5 号这三段扫描里分别至少会错 4,004、66,085、22,760 个体素。这个下限不适用于保留完整邻域的算法。<a href="https://github.com/EtherealBian/cone-fdk/blob/7c93213b44841501a7f7c4baaa4a82ca9d81516e/pores/RESULTS-BYTE-WINDOW.md">查看灰度组合、误差下限和实际漏孔 ↗</a></p>
-<p id="pore-curvature-review">沿原始 CT 的 13 个方向比较灰度变化，2、3、5 号分别找到了 46/49、23/24、11/12 个参考孔：每件多找到一个，原有匹配全部保留，预测侧和参考侧的覆盖率也都达到 90%。但体积误差 P95 分别为 22.55%、18.36%、19.64%，三件都比原模型高。<a href="https://github.com/EtherealBian/cone-fdk/blob/705e12fb435d1e891ea9f1044d04b9e45156c489/pores/RESULTS-VOLUME-CURVATURE.md">查看新增的三个孔和同孔体积对照 ↗</a></p>
-<p id="pore-shell-review">固定这些孔，只在边界上增减一层中的体素，三个试件都没丢匹配。体积估计为什么还是不准？即使知道参考答案，逐孔从合格估计的范围内选最优体积，三件原匹配孔的误差 P95 仍至少为 19.18%、15.30%、16.00%，均高于 15% 验收线。<a href="https://github.com/EtherealBian/cone-fdk/blob/d0211051ab52306b539f18cdaef1f2ce7914ccf4/pores/RESULTS-SHELL-VOLUME.md">查看范围外的七个孔及实际边界误差 ↗</a></p>
-<p id="pore-face-review">在原始 CT 的灰度剖面上重新定位边界，前述七个低估孔的体积误差全部降到 15% 以内，包括 2 号一个原来只量到 64 体素的孔（参考 91，这次量到 87）。同一规则用到所有孔，三件体积误差 P95 却分别为 20.85%、38.31%、33.86%，不能作为通用测量方法。<a href="https://github.com/EtherealBian/cone-fdk/blob/482d053c512e59516e28fff139ddee519da58295/pores/RESULTS-FACE-PROFILE.md">核对七个孔及所有匹配结果 ↗</a></p>
-<p id="pore-fraction-review">把所有孔的边界都少移一点行不行？在同一批匹配孔上，穷尽所有统一位移比例，即使知道参考体积，三件里最差一件的 P95 最低仍是 19.99%。如果每个孔都能选对原边界或新边界，三件可分别降至 11.39%、12.67%、12.84%。后者用了答案，不是预测精度。<a href="https://github.com/EtherealBian/cone-fdk/blob/3dd3f6b83658715ee851f7a44810a60bb313c0e3/pores/RESULTS-CHORD-FRACTION.md">核对实测结果和精确枚举 ↗</a></p>
-<p id="pore-section-gate-review">真能逐孔选对吗？5 号用 15 个三维结构的 326 个截面做校准，再在另一段已研究过的扫描上不看标签选边界。三个开发件共 80 个已匹配孔，每个至少有一种边界能把体积量进 ±15%；但实际选择后，三件 P95 仍分别为 22.55%、18.36%、19.64%，没有一件下降。<a href="https://github.com/EtherealBian/cone-fdk/blob/5fd41504c4863bd04090df546292309c6eacd040/pores/RESULTS-SECTION-GATE.md">逐孔核对哪些选对了、哪些漏改了 ↗</a></p>
-<p id="pore-crossfit-review">如果让检测器先在没训练过的试件上犯错，再用这些误差教它选边界呢？另一段扫描里，与上一版相比有 10 个匹配孔改选了灰度边界。没有一个原本超出 ±15% 的孔因此进线，3 号反而多了一个超线孔，体积误差 P95 从 18.36% 升至 20.51%。没有将此方法用于正式验收。<a href="https://github.com/EtherealBian/cone-fdk/blob/a73f77f06d9398fa875d42ae10ea032751803357/pores/RESULTS-CROSSFIT-GATE.md">核对三折训练名单、逐孔改选与完整结果 ↗</a></p>
-<p id="pore-observed-review">截面来自几个不同的孔？只比较校准区中实际看得到的三维部分，5 号能配对 5 个结构，全部被切到边界；4 个量小了，只有 1 个量大了。还不足以从这组样本学习两种误差方向。<a href="https://github.com/EtherealBian/cone-fdk/blob/26a973175a143edcc6ed18767aa5014da07d3b64/pores/RESULTS-OBSERVED-VOLUME.md">查看每个试件的三维校准样本 ↗</a></p>
-<div class="bench-links"><a href="https://github.com/EtherealBian/cone-fdk/blob/b2dda34490dce0f786afad9549e301b7d99bbf4b/pores/RESULTS-FIVE-PLANE.md">核对两组对照的同孔误差 ↗</a><a href="https://github.com/EtherealBian/cone-fdk/blob/b2dda34490dce0f786afad9549e301b7d99bbf4b/pores/RESULTS-LOCAL-CONTRAST.md">查看每个漏配孔的灰度与坐标 ↗</a><a href="https://github.com/EtherealBian/cone-fdk/blob/ffbbd1e4f20a33727318b15da083b8b1ff0b2b36/pores/RESULTS-SMALL-SEED.md">逐个核对新增预测 ↗</a></div></div>
-<div id="pore-transfer"><h3>用别的试件校准，小孔会量得更准吗？</h3><p>每件另取 96 层作开发实验。先保存三件的原始预测，再用另外两件的完整孔估计边界应移动多少，最后对修正后的掩膜重新测量。下表只比较修正前后都找到的同一批小孔。这项修正没有同时通过三个试件的筛选，保留原算法。</p>
-<table><caption>新区域 z=256–351 · 64–127 体素的同一批参考孔</caption><thead><tr><th scope="col">目标试件</th><th scope="col">共同小孔</th><th scope="col">体积误差 P95：修正前 → 后</th></tr></thead><tbody><tr><th scope="row">试件 2</th><td>8 个<small>未通过</small></td><td>17.70% → 20.77%</td></tr><tr><th scope="row">试件 3</th><td>5 个<small>未通过</small></td><td>22.37% → 19.65%</td></tr><tr><th scope="row">试件 5</th><td>2 个<small>样本不足</small></td><td>19.42% → 20.37%</td></tr></tbody></table>
-<figure style="margin:1.5rem 0"><a href="../assets/conefdk-transfer-merge.png"><img src="../assets/conefdk-transfer-merge.png" width="528" height="600" style="display:block;width:min(100%,528px);height:auto" loading="lazy" alt="试件 5 的同一张切片：两个分离的蓝、黄参考孔被绿色预测连在一起；右下标出重叠和多出的背景体素。"></a><figcaption>试件 5 · 第 280 层。参考孔 42 有 1153 个体素，预测为 1548 个，其中 282 个属于旁边的参考孔 26。一次测量既高估了一个孔，又漏报了另一个孔。</figcaption></figure>
-<p>离线阅片器能在没有参考标注时提示这种粘连。它在这三段切片中提示了这一个案例；规则是在看到案例后设计的。后面的新切片实验专门检验它是否认错了孔。</p>
-<p>这批切片不替代上方正式开发区的评分。离线包能逐层对照原图、数字标注和两种掩膜，也能定位未匹配的预测。<a href="https://github.com/EtherealBian/cone-fdk/blob/boundary-transfer-pilot-1/pores/RESULTS-TRANSFER.md">查看逐件结果和修正幅度的极限 ↗</a></p><div class="bench-links"><a href="https://github.com/EtherealBian/cone-fdk/releases/tag/boundary-transfer-pilot-1">下载跨试件实验的离线复核包 ↗</a></div></div>
-<div id="pore-spatial"><h3>换成卷积模型，同一个孔量得更准了吗？</h3><p>候选 F 在每件原有的 24 张校准切片上训练，再用自写 CUDA 卷积处理正式区域的 128 张切片。试件 3 多找回一个参考孔，但三个试件的逐孔体积误差 P95 仍超过 15%。</p>
-<table><caption>正式区域 z=400–527 · 所有匹配孔，按试件计算</caption><thead><tr><th scope="col">开发试件</th><th scope="col">F 匹配 / 参考</th><th scope="col">体积误差 P95：E → F</th></tr></thead><tbody><tr><th scope="row">试件 2</th><td>69 / 73<small>通过 9 / 11 项</small></td><td>20.97% → 23.36%</td></tr><tr><th scope="row">试件 3</th><td>25 / 27<small>通过 5 / 11 项</small></td><td>28.16% → 27.66%</td></tr><tr><th scope="row">试件 5</th><td>11 / 12<small>通过 6 / 11 项</small></td><td>24.76% → 32.34%</td></tr></tbody></table>
-<p><b>新切片推翻了自动拆孔的依据。</b>另取每件的第 552–679 层，先封存预测再核对标注。在试件 2，算法漏掉了一个真正的粘连，却把原本匹配的 904 体素孔拆成 817 和 85 两块；小块没有对应的参考孔。试件 3、5 没有发生拆分。这个规则不进入正式测量。</p>
-<p>保留试件 4、6 尚未用于确认。原图切片、逐孔表和失败案例均可离线复核。</p><div class="bench-links"><a href="https://github.com/EtherealBian/cone-fdk/blob/measurement-evidence-4/pores/RESULTS-F.md">查看同一批孔的配对结果 ↗</a><a href="https://github.com/EtherealBian/cone-fdk/releases/tag/measurement-evidence-4">下载 F 与拆孔实验复核包 ↗</a></div></div>
-<div id="pore-latent"><h3>先校正灰度，再找孔边界</h3><p>候选 G 只用每件的 24 张校准切片学习灰度修正，再用固定的局部阈值划出孔。2 号仅差体积误差 P95，3 号却比 F 少匹配了 6 个孔。不能按试件挑表现最好的模型。</p>
-<table><caption>同一正式区域 · 全部匹配孔的体积误差 P95，目标 ≤15%</caption><thead><tr><th scope="col">开发试件</th><th scope="col">G 匹配 / 参考</th><th scope="col">体积误差 P95：F → G</th></tr></thead><tbody><tr><th scope="row">试件 2</th><td>69 / 73<small>通过 10 / 11 项</small></td><td>23.36% → 17.04%</td></tr><tr><th scope="row">试件 3</th><td>19 / 27<small>通过 5 / 11 项</small></td><td>27.66% → 43.25%</td></tr><tr><th scope="row">试件 5</th><td>10 / 12<small>通过 5 / 11 项</small></td><td>32.34% → 23.86%</td></tr></tbody></table>
-<p>从原始灰度和已封存权重重算，三件的 CPU 与 CUDA 在正式区域均给出完全相同的孔掩膜。3 号的量化中间图有 4 处数值不同，最终二值结果没有改变。算法仍未过关，4、6 号继续封存。</p>
-<p>把去噪权重拟合得更细，也没有解决误差。2 号在拟合区的 Dice 从 0.91177 升到 0.92562，换到隔开的检查区却从 0.94405 降到 0.93890。<a href="https://github.com/EtherealBian/cone-fdk/blob/55e4d40d4a1b204aefef8876971dbcf27d43a046/pores/INVERSE-WEIGHT-PILOT.md">三件试件的对照记录 ↗</a></p><div class="bench-links"><a href="https://github.com/EtherealBian/cone-fdk/blob/measurement-evidence-5/pores/RESULTS-G.md">查看原图重放与全部失败项 ↗</a><a href="https://github.com/EtherealBian/cone-fdk/releases/tag/measurement-evidence-5">下载 G 的逐层阅片器、权重和结果 ↗</a></div></div>
-<div id="pore-shared"><h3>三个试件共用一套权重，小孔量准了吗？</h3><p>候选 H 用每件原有的 24 张校准切片联合训练，增加了对完整小孔体积的监督。试件 5 只有一个符合训练条件的小孔；重复抽取它 150 次，仍然只有一个独立样本。</p>
-<table><caption>共享权重 H · 已匹配孔的体积误差 P95，目标 ≤15%</caption><thead><tr><th scope="col">开发试件</th><th scope="col">匹配 / 参考</th><th scope="col">体积误差 P95</th></tr></thead><tbody><tr><th scope="row">试件 2</th><td>64 / 73<small>通过 7 / 11 项</small></td><td>22.61%</td></tr><tr><th scope="row">试件 3</th><td>17 / 27<small>通过 4 / 11 项</small></td><td>39.65%</td></tr><tr><th scope="row">试件 5</th><td>7 / 12<small>通过 5 / 11 项</small></td><td>18.96%</td></tr></tbody></table>
-<p><b>少找到三个孔，也能让误差看起来更小。</b>试件 5 的总体 P95 从 G 的 23.86% 降至 H 的 18.96%；只比较都找到的七个孔，误差却从 9.39% 升至 18.96%。例如参考孔 21 有 66 个体素，G 找到 64 个，H 只找到 49 个，没达到 64 体素的匹配门槛。</p>
-<p>原始档和封存权重可以重放，但三件都没有通过全部精度指标。保留试件 4、6 尚未开启。</p><div class="bench-links"><a href="https://github.com/EtherealBian/cone-fdk/blob/measurement-evidence-6/pores/RESULTS-H.md">查看逐孔反例和独立重放 ↗</a><a href="https://github.com/EtherealBian/cone-fdk/releases/tag/measurement-evidence-6">下载 H 的三件离线复核包 ↗</a></div></div>
-<div id="pore-sections"><h3>多认出了孔里的体素，为什么反而漏掉了这个孔？</h3>
-<p>在另一段 96 层的开发图像上，试件 5 的两种方法都找到了 9 个孔。加入截面面积监督后，这些孔的体积误差 P95 从 20.25% 降至 14.19%。但有一个原来能单独测量的孔，共 452 个体素，其中 415 个被连进一个触及边界的 1,928 体素对象，无法再单独匹配。试件 2、3 的同孔误差也上升，因此没有升级算法。</p>
-<p>换成历史 Fiji 插件，在相同去噪图像上的 638,976 个判定与本项目全部一致。再换用论文引用的原版 IPOL 去噪器，三件开发切片的 Dice 都没有提高。</p>
-<div class="bench-links"><a href="https://github.com/EtherealBian/cone-fdk/blob/d02f9837e6b235a0fb0602c8d6b4e72c27e795e6/pores/RESULTS-SECTION-AREA.md">逐孔数据、权重与封存掩膜 ↗</a><a href="https://github.com/EtherealBian/cone-fdk/blob/d02f9837e6b235a0fb0602c8d6b4e72c27e795e6/pores/RESULTS-BERNSEN.md">Fiji 对照 ↗</a><a href="https://github.com/EtherealBian/cone-fdk/blob/d02f9837e6b235a0fb0602c8d6b4e72c27e795e6/pores/RESULTS-IPOL.md">去噪器对照 ↗</a></div></div>
-<div id="pore-context"><h3>一个孔重新分开了，体积量得有多准？</h3>
-<p>试件 5 的同一个 452 体素孔，在新的平面对照里与一个触边对象连在一起，共 1,852 体素。给网络加入前后原始切片后，这个孔被单独测为 400 体素，交并比 0.860，体积仍低估 11.50%。</p>
-<p>在三个开发试件的另一段扫描上，Dice 都提高了，但只比较两臂都找到的同一批孔，体积误差 P95 在试件 2 降至 17.43%，在试件 3、5 却分别升至 17.64%、22.45%。单纯扩大去噪窗口也没能改善这三件的校准检查结果。</p>
-<p>在另一段正式开发区，只允许固定基线改变 ±2 个灰度级时，即使每个体素都选最有利的结果，试件 3 的参考孔匹配数上限也只有 24/27，低于要求的 90%。这是数学上限，不是算法测得的覆盖率。</p>
-<div class="bench-links"><a href="https://github.com/EtherealBian/cone-fdk/blob/2e35689367af16b4d09cae921ade1a3c701b3951/pores/RESULTS-AXIAL-RAW.md">相邻切片与逐孔配对 ↗</a><a href="https://github.com/EtherealBian/cone-fdk/blob/2e35689367af16b4d09cae921ade1a3c701b3951/pores/RESULTS-BYTE-RADIUS.md">灰度扰动上限 ↗</a><a href="https://github.com/EtherealBian/cone-fdk/blob/2e35689367af16b4d09cae921ade1a3c701b3951/pores/RESULTS-WINDOW-UNITS.md">窗口宽度对照 ↗</a></div></div>
-<div id="pore-source-check"><h3>能在原始扫描中找到论文里的那一层吗？</h3>
-<p>在试件 2 的 900 张原图中找到了第 447 层。只对齐原图，再用同一映射核对论文的中值图，未参与拟合的右侧相关系数为 0.9871。比较去噪前后的灰度变化，右侧误差从不加去噪的 5.57 降到固定去噪的 4.49；调整参数后为 4.44，仅比固定方法再降 1.08%，没有达到预定的 10%。</p>
-<p>另一次训练遍历了全部校准体素。试件 2 的 42 个共同匹配孔，体积误差 P95 从 21.04% 降到 14.89%；试件 3、5 的同孔误差却上升。试件 5 有 406 个属于同一参考孔的体素被连进 1,902 体素的触边对象，不能再单独测量。两项实验都未升级正式候选。</p>
-<div class="bench-links"><a href="https://github.com/EtherealBian/cone-fdk/blob/83775b0c15fdf6383e14343f1aa5625239a23f77/pores/RESULTS-FIGURE-GRAY.md">截面定位、灰度对照与独立重算 ↗</a><a href="https://github.com/EtherealBian/cone-fdk/blob/83775b0c15fdf6383e14343f1aa5625239a23f77/pores/RESULTS-CENSUS-TRAIN.md">遍历训练的逐孔结果 ↗</a></div></div>
-<div id="pore-filter-review"><h3>体积误差小了，怎么还会多报三个孔？</h3>
-<p>在开发试件的另一段扫描中给连接与间隙增加训练权重后，试件 5 的 9 个共同匹配孔，体积误差 P95 从 17.01% 降至 12.42%。但预测中能与参考孔一一配对的比例从 9/11 降到 9/14；试件 3 的同孔误差则从 18.30% 升到 45.92%。因此保留原方法。</p>
-<p>对照论文截面的两步灰度变化，把 27 点中值改为 19 点，右区误差从 4.90 升到 4.93；改变去噪补丁内的权重，从 4.44 升到 4.48。后者在三个试件各自的校准检查区也都降低了 Dice。这里没有使用保留试件。</p>
-<div class="bench-links"><a href="https://github.com/EtherealBian/cone-fdk/blob/c4e69d07024dab63b62454d351d0da86de491d48/pores/RESULTS-LOCAL-CONNECTIVITY.md">逐孔误差与触边反例 ↗</a><a href="https://github.com/EtherealBian/cone-fdk/blob/c4e69d07024dab63b62454d351d0da86de491d48/pores/RESULTS-FILTER-PROFILE.md">两步灰度对照与校准数据 ↗</a></div></div>
-<div id="pore-target-review"><h3>原图对上了，黑白插图就能当孔标签吗？</h3>
-<p>在试件 2 第 447 层未用于配准拟合的右区，每个原生体素中心只计一次。共 13,464 个中心：论文插图与归档分割的 Dice 为 0.88964，固定算法与同一归档为 0.97889。从原始 TIFF 与 PDF 独立重算，两条路径的分歧计数逐格相同。测量继续以归档为参考。</p>
-<p>另取开发试件的 96 层切片，把原始灰度按 4×4 网格汇总，让模型看到更远的材料。三个试件匹配到的参考孔 ID 都没变：试件 2 的同孔体积误差 P95 从 14.89% 变为 15.55%，试件 3 从 19.36% 变为 19.31%，试件 5 仍为 17.01%。都没有达到预定的 2 个百分点改善。</p>
-<div class="bench-links"><a href="https://github.com/EtherealBian/cone-fdk/blob/82e6f821986d72eceb0d1761638b2a2ce7323c8c/pores/RESULTS-PRINTED-TARGET.md">原档、论文和 CPU 独立重算 ↗</a><a href="https://github.com/EtherealBian/cone-fdk/blob/82e6f821986d72eceb0d1761638b2a2ce7323c8c/pores/RESULTS-TWO-SCALE.md">三种尺度对照与逐孔表 ↗</a></div></div>
-</details>
-<div class="bench-links"><a href="https://github.com/EtherealBian/cone-fdk/blob/measurement-evidence-3/pores/RESULTS-E.md">逐孔误差、漏检与失败项 ↗</a><a href="https://github.com/EtherealBian/cone-fdk/releases/tag/measurement-evidence-3">下载三个试件的离线复核包 ↗</a></div></section>
-<!-- measured-pore-ledger:end --></section></main></body></html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ConeFDK · 胸部锥束 CT 重建 — EtherealBian</title>
+  <meta name="description" content="在 NVIDIA DGX Spark 上用 CUDA 与 cuFFT 从 644 幅实测投影重建胸部体积。查看局部肺区旋转图、反投影计时与独立 RTK 对照。">
+  <link rel="icon" href="../assets/orbit.svg">
+  <link rel="stylesheet" href="../style.css?v=lung-orbit-1">
+  <link rel="stylesheet" href="../dossier.css?v=lung-orbit-1">
+  <script defer src="../viewer.js?v=lung-orbit-1"></script>
+</head>
+<body class="dossier">
+  <a class="skip" href="#sheet">跳至正文</a>
+  <header class="sheet-nav"><div class="sheet-wrap"><a class="brand" href="../index.html"><img src="../assets/orbit.svg" alt="" width="32" height="32">EtherealBian</a><a href="../index.html#cone-fdk">← 返回项目</a></div></header>
+  <main id="sheet" class="sheet-wrap">
+    <header class="sheet-title">
+      <div class="issue" lang="en"><span>ENGINEERING RECORD <i>/</i> 07</span><span>Chest CBCT</span></div>
+      <h1 lang="en">ConeFDK<b>.</b></h1>
+      <h2>从 644 幅实测投影重建三维胸部体积</h2>
+      <p class="conefdk-intro">在 NVIDIA DGX Spark（GB10）上，用 C++/CUDA 实现 FDK，将一例 POPI 胸部扫描重建为 256³ 个体素，体素边长 1.25 mm。</p>
+    </header>
+    <div class="exhibit-grid">
+      <figure class="evidence">
+        <div class="ct-cover-frame">
+          <a class="exhibit lung-orbit" data-plate href="../assets/popi-lung-orbit.png" aria-label="放大局部肺区体渲染">
+            <picture>
+              <source media="(prefers-reduced-motion: no-preference)" srcset="../assets/popi-lung-orbit.gif">
+              <img src="../assets/popi-lung-orbit.png" width="482" height="469" alt="局部肺区的半透明体渲染，旋转视角展示体积轮廓和内部纹理。">
+            </picture>
+          </a>
+          <button class="ct-motion" type="button" data-orbit-toggle aria-label="暂停旋转" hidden></button>
+        </div>
+        <figcaption><span><b>局部肺区体渲染</b> · 颜色与透明度用于显示。视角绕同一体积旋转一周，不代表呼吸运动。</span></figcaption>
+      </figure>
+      <aside class="readout" aria-label="DGX Spark 实测数据">
+        <div class="rail-kicker" lang="en">DGX SPARK <i>/</i> GB10</div>
+        <strong>46.45 ms</strong><p>反投影 GPU 耗时，按 CUDA event 累计。</p>
+        <dl>
+          <dt>端到端</dt><dd>979.38 ms，从启动 CLI 到写完体积并退出。</dd>
+          <dt>全体积对照</dt><dd>相对 RTK CPU FDK 的 L2 误差为 0.01761%。</dd>
+          <dt>计时条件</dt><dd>CUDA 13.0.88，Release 构建；预热一次，正式运行五次取中位数。</dd>
+        </dl>
+        <a href="https://github.com/EtherealBian/cone-fdk#readme">源码与复现命令 ↗</a>
+      </aside>
+    </div>
+    <section class="analysis" id="cuda-acceleration" aria-labelledby="reconstruction-title">
+      <div class="section-label" lang="en">01 <i>/</i> CUDA FDK</div>
+      <h2 id="reconstruction-title">从探测器读数到体素</h2>
+      <ol>
+        <li><b>沿探测器行滤波</b><p>每批最多处理 16 幅 512 × 512 投影。施加锥束权重后，把每行补零至 1,024 点，用 cuFFT 做一维变换，在频域施加离散 Ram-Lak 滤波器，再逆变换。</p></li>
+        <li><b>沿 Y 轴复用投影坐标</b><p>每个 CUDA 线程负责同列的 16 个体素。每个视角只求一次放大率和探测器横坐标，再逐体素求纵坐标、做双线性插值并累加。</p></li>
+        <li><b>用完整体积验证重建</b><p>RTK 独立读取原始扫描几何，在同一网格上重建。比较全部 256³ 个体素，不裁剪或拟合强度；另用三个方向的非中心切片检查翻转与转置。</p></li>
+      </ol>
+      <p><small>数据：Léon Bérard Cancer Center 与 CREATIS Laboratory（法国里昂）。J. Vandemeulebroucke、D. Sarrut、P. Clarysse，<cite>The POPI-model, a point-validated pixel-based breathing thorax model</cite>，ICCR 2007。结果未经 HU 标定，仅作研究展示。</small></p>
+      <div class="bench-links"><a href="https://docs.openrtk.org/en/latest/applications/rtkfourdconjugategradient/README.html">POPI 扫描数据 ↗</a><a href="https://github.com/open-vv/popi-model/blob/master/popi-model.md">数据引用说明 ↗</a></div>
+    </section>
+    <nav class="sheet-end" aria-label="相邻项目"><a href="uavcount.html"><small>← 上一个项目 · 06</small>UAVCount</a><a href="spark-fuse.html"><small>下一个项目 · 08 →</small>PyTorch → CUDA</a></nav>
+  </main>
+  <dialog id="viewer" aria-labelledby="viewer-title">
+    <div class="viewer-bar"><h2 id="viewer-title">局部肺区体渲染</h2><form method="dialog"><button autofocus aria-label="关闭图版">×</button></form></div>
+    <div class="viewer-canvas" id="viewer-canvas" role="region" aria-label="放大的体渲染"><img alt=""></div>
+    <div class="viewer-foot"><button type="button" class="zoom" aria-pressed="false" aria-controls="viewer-canvas">原始尺寸 <span aria-hidden="true">1:1</span></button><a>在浏览器打开原图 ↗</a></div>
+  </dialog>
+</body>
+</html>

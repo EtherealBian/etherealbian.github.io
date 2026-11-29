@@ -28,15 +28,11 @@
 
 制图参考：[Nature Research Figure Guide](https://research-figure-guide.nature.com/) 的可读性原则，以及 [FINN（ACM FPGA 2017）](https://arxiv.org/abs/1612.07119) 图 5、6 分开表达并行单元和内部数据流的方法。仅参考图版组织，不使用论文图片、实验数据或商标。
 
-- `assets/conefdk-walnut.png`: three orthogonal slices reconstructed by ConeFDK from Alexander Meaney's University of Helsinki walnut projections (https://doi.org/10.5281/zenodo.6986012), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Binned, normalized and reconstructed; no endorsement.
-- `assets/conefdk-sweep.gif`: animated axial slice sweep of the same reconstruction; same Meaney / Helsinki CC BY 4.0 source and attribution as the static three-plane image above.
-- `assets/conefdk-walnut-peak.svg`: all 512 measured-walnut plane maxima from ConeFDK versus ASTRA, without smoothing. Derived from the same Meaney / Helsinki CC BY 4.0 data; color and coordinates added by ConeFDK.
+### ConeFDK：POPI 胸部 CBCT
 
-- `assets/conefdk-pore-pair.png`: same 29 × 29 pixel crop of `set1sample3raw_0455.tif` in four panels, derived from Felix H. Kim et al., NIST, [10.18434/M32162](https://doi.org/10.18434/M32162). On 2026-11-24, contrast-windowed, enlarged and overlaid with the published labels or ConeFDK C/D predictions; no NIST endorsement. See the [rendering script](https://github.com/EtherealBian/cone-fdk/blob/measurement-lab/scripts/pore_example.py).
+`assets/popi-lung-orbit.gif` 与 `assets/popi-lung-orbit.png` 是 [ConeFDK](https://github.com/EtherealBian/cone-fdk) 对同一静态体积的旋转渲染与静帧。该体积来自 644 幅实测胸部投影；图中只显示局部肺区，颜色与透明度用于显示。
 
-- `work/cone-fdk.html#pore-errors`: D/E measurements are generated from [per-specimen development records and paired reference IDs](https://github.com/EtherealBian/cone-fdk/tree/measurement-evidence-3/pores/evidence) with `tools/update_conefdk_measurement.py`. The comparator is the NIST digital segmentation.
-
-- `assets/conefdk-transfer-merge.png`: specimen 5, axial slice 280 of the NIST CoCr data (Felix H. Kim et al., [10.18434/M32162](https://doi.org/10.18434/M32162)). ConeFDK contrast-windowed and enlarged the same crop in four panels, with digital-reference and experimental prediction overlays. See the [coordinates and 3D overlap counts](https://github.com/EtherealBian/cone-fdk/blob/boundary-transfer-pilot-1/pores/evidence/transfer-pilot/sample5-merge.json); no NIST endorsement.
+数据来源：Léon Bérard Cancer Center 与 CREATIS Laboratory（法国里昂）。J. Vandemeulebroucke、D. Sarrut、P. Clarysse，*The POPI-model, a point-validated pixel-based breathing thorax model*，ICCR 2007。[使用与引用说明](https://github.com/open-vv/popi-model/blob/master/popi-model.md) · [RTK 投影示例](https://docs.openrtk.org/en/latest/applications/rtkfourdconjugategradient/README.html)。
 
 - `assets/plates/vcu118-rocket-boot.svg`：本站原创启动路径图。根据 VCU118 Rocket 工程的入口地址和流水级绘制，非板上实拍或实测时序。
 
@@ -50,7 +46,7 @@
 
 ### 首页工程图版 03–09
 
-安装 Pillow 后运行 `python -B tools/draw_project_covers.py`，即可从本站素材重建 03、04、05、07、09 五张独立 SVG 和核桃扫层静帧。01、02 保留原图；06、08 直接引用原作品，不经这套生成器转绘。
+安装 Pillow 后运行 `python -B tools/draw_project_covers.py`，即可从本站素材重建 03、04、05、09 四张独立 SVG。01、02 保留原图；06、07、08 直接引用原作品，不经这套生成器转绘。
 
 | 图版 | 素材、数据与图示范围 |
 |---|---|
@@ -58,6 +54,6 @@
 | 04 图像处理 | `elinx-competition-demo.png` 为竞赛实拍；右侧边缘图由同一屏幕裁片离线计算（两向 Sobel 梯度绝对值之和 > 80），非板上截图。串口、双路输出及跨域依据[工程协议](https://github.com/EtherealBian/elinx-vision-stream/blob/11b7c3dd3abe4609ec54cea3117e6ea57d33084b/docs/ARCHITECTURE.md)，波形仅示意事件先后。`vision-density-3.png` 保存从独立 CNN 的[归档 RAW8 样本](https://github.com/EtherealBian/elinx-vision-stream/blob/11b7c3dd3abe4609ec54cea3117e6ea57d33084b/fpga/cnn_standalone/new_capture/3/raw8_digit_3_20260622_155426_733_0018.raw)导出的 32 × 32 特征值：取 (320, 104) 起的 640 × 512 ROI，每格统计像素值 ≤ 112 的数量并右移三位。墨绿色仅表示密度，不表示预测类别。 |
 | 05 超声阵列 | `n60-hardware.jpg` 实拍。换能器斜视图投影自 [N60 工程的 12 个局部坐标、5 个子阵朝向与碗面半径](https://github.com/EtherealBian/n60-ultrasonic-phased-array/blob/05a0002d54e6c3cd4d754f1168ba83c06418adcf/generate_n60_csv.py)，仅表示标称几何。串口帧与校验后整组提交见[协议解析器](https://github.com/EtherealBian/n60-ultrasonic-phased-array/blob/05a0002d54e6c3cd4d754f1168ba83c06418adcf/adc_capture/adc_capture.srcs/sources_1/new/uart_protocol_parser.sv)；音频处理见[顶层](https://github.com/EtherealBian/n60-ultrasonic-phased-array/blob/05a0002d54e6c3cd4d754f1168ba83c06418adcf/adc_capture/adc_capture.srcs/sources_1/new/top_ultrasound_array.sv)。三行波形按[PWM 模块](https://github.com/EtherealBian/n60-ultrasonic-phased-array/blob/05a0002d54e6c3cd4d754f1168ba83c06418adcf/adc_capture/adc_capture.srcs/sources_1/new/pwm60_generator.sv)对同一周期分别改变中心和脉宽，是逻辑示意，非示波器或声场实测。 |
 | 06 UAVCount | 原始 `assets/uavcount-pipeline.webp` / `assets/uavcount-pipeline.svg`，原样展示水岸检测与计数四步流程。水岸画面是合成示意；回归基于 156 段半合成视频。三帧判据另见 `uavcount-counting.svg`。 |
-| 07 ConeFDK | 上述 Helsinki 核桃数据（Alexander Meaney，CC BY 4.0）。轴向静帧取自 `conefdk-sweep.gif`，冠状与矢状断面取自 `conefdk-walnut.png`。逐层强度差折线保留 `conefdk-walnut-peak.svg` 的全部 512 个点；射线几何与插值局部是示意。 |
+| 07 ConeFDK | 首页与详情页共用上述 POPI 局部肺区体渲染；静帧保持相同取景。 |
 | 08 推理编译器 | 首页封面 `sparkfuse-system-cover.webp`（1080 × 720）由同一生成器的 `sparkfuse-system-cover.svg` 导出（Sharp，180 dpi，WebP quality 91）。三段图解按 3:2 画布重新排版，不裁切。点击仍打开 `sparkfuse-system-full.webp`；照片署名与许可见上节。 |
 | 09 RISC-V Linux SoC | 原创地址图、五级流水与串口引导图。数据来自同一固定版本的[启动对照](https://github.com/EtherealBian/vcu118-rocket-soc/blob/279b0202c83c3b1dc8dfda4d3efeaa2a3f3433af/docs/validation.md)、[Rocket 单核 CoreMark](https://github.com/EtherealBian/vcu118-rocket-soc/blob/279b0202c83c3b1dc8dfda4d3efeaa2a3f3433af/docs/coremark-1000-compilers-board.json)与[BOOM RTL 周期](https://github.com/EtherealBian/vcu118-rocket-soc/blob/279b0202c83c3b1dc8dfda4d3efeaa2a3f3433af/docs/perf-mega-o2.json)。 |

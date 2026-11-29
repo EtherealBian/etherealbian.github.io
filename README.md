@@ -10,7 +10,7 @@ Xiangyu Bian 的个人作品集，静态 HTML / CSS / JavaScript。没有构建�
 
 - `index.html`：独立封面用 “Signals. Logic. Quantum.” 搭配原有环形线稿，独立的 About Me 在姓名旁保留原头像，左侧列出简介和教育经历，右侧介绍研究方向。章节依次为 About Me、Experience、Research、Projects、Honors，联系方式在页脚。历史锚点仍在；项目标题通向独立记录页，仓库链接和原图入口分开。
 - `work/*.html`：九份可单独访问的静态记录。每份含完整图版、图注、读图笔记、项目特有的对照表，以及相邻项目导航。直接修改相应 HTML 即可，无需重新生成。
-- ConeFDK 按编号 07 排在 Projects 的第七位。详情页的实验记录由 `python tools/update_conefdk_measurement.py <ConeFDK 实验分支的 pores/evidence 目录>` 生成；加 `--check` 可验证页面是否与证据一致。核桃 GIF 同时保留静态替代图。
+- 第 07 项 ConeFDK 的首页封面和详情页共用 POPI 胸部重建的局部肺区旋转图，并为减少动态效果的访客提供同一渲染的静帧。
 - PyTorch → CUDA 推理编译器（SparkFuse）按编号 08 排在 ConeFDK 后面。首页用一张图展示 DGX Spark 实物、Q/K/V 权重打包、32B 长前缀复用和量化 355B 请求耗时。可放大的总览、工程剖面图和实测条件见 `work/spark-fuse.html`，性能数字链接到项目的指定提交。
 - 第 09 项 RISC-V Linux SoC：`work/vcu118-rocket.html` 展示 VCU118 上的 Rocket 自解压引导与单核 CoreMark，并单独比较三路、四路 BOOM 的 RTL 周期。
 - `style.css`、`dossier.css`：站点通用与工程记录页样式。`portfolio.js` 仅增强首页导航、筛选、标题动效；`viewer.js` 增强标记为 `data-plate` 的原图链接。无 JavaScript 时正文、记录页、原图和目录仍然可用。
