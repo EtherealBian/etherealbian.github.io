@@ -6,7 +6,7 @@
   <title>ConeFDK · 胸部锥束 CT 重建 — EtherealBian</title>
   <meta name="description" content="在 NVIDIA DGX Spark 上用 CUDA 与 cuFFT 从 644 幅实测投影重建胸部体积。查看局部肺区旋转图、反投影计时与独立 RTK 对照。">
   <link rel="icon" href="../assets/orbit.svg">
-  <link rel="stylesheet" href="../style.css?v=lung-orbit-1">
+  <link rel="stylesheet" href="../style.css?v=cbct-plate-2">
   <link rel="stylesheet" href="../dossier.css?v=lung-orbit-1">
   <script defer src="../viewer.js?v=lung-orbit-1"></script>
 </head>
@@ -23,15 +23,15 @@
     <div class="exhibit-grid">
       <figure class="evidence">
         <div class="ct-cover-frame">
-          <a class="exhibit lung-orbit" data-plate href="../assets/popi-lung-orbit.png" aria-label="放大局部肺区体渲染">
+          <a class="exhibit lung-orbit" data-plate href="../assets/popi-reconstruction-plate.png" aria-label="放大胸部重建与 CUDA 原理合成图">
             <picture>
-              <source media="(prefers-reduced-motion: no-preference)" srcset="../assets/popi-lung-orbit.gif">
-              <img src="../assets/popi-lung-orbit.png" width="482" height="469" alt="局部肺区的半透明体渲染，旋转视角展示体积轮廓和内部纹理。">
+              <source media="(prefers-reduced-motion: no-preference)" srcset="../assets/popi-reconstruction-plate.gif">
+              <img src="../assets/popi-reconstruction-plate.png" width="1080" height="720" alt="左侧为局部肺区的实测重建旋转图；右侧图解锥束采集与 CUDA 线程沿 Y 轴更新 16 个体素；下方为 FDK 处理流程。">
             </picture>
           </a>
           <button class="ct-motion" type="button" data-orbit-toggle aria-label="暂停旋转" hidden></button>
         </div>
-        <figcaption><span><b>局部肺区体渲染</b> · 颜色与透明度用于显示。视角绕同一体积旋转一周，不代表呼吸运动。</span></figcaption>
+        <figcaption><span><b>胸部重建与 CUDA 反投影</b> · 左侧是同一局部肺区的不同视角，右侧是采集几何与线程计算示意。</span></figcaption>
       </figure>
       <aside class="readout" aria-label="DGX Spark 实测数据">
         <div class="rail-kicker" lang="en">DGX SPARK <i>/</i> GB10</div>
@@ -58,7 +58,7 @@
     <nav class="sheet-end" aria-label="相邻项目"><a href="uavcount.html"><small>← 上一个项目 · 06</small>UAVCount</a><a href="spark-fuse.html"><small>下一个项目 · 08 →</small>PyTorch → CUDA</a></nav>
   </main>
   <dialog id="viewer" aria-labelledby="viewer-title">
-    <div class="viewer-bar"><h2 id="viewer-title">局部肺区体渲染</h2><form method="dialog"><button autofocus aria-label="关闭图版">×</button></form></div>
+    <div class="viewer-bar"><h2 id="viewer-title">胸部重建与 CUDA 反投影</h2><form method="dialog"><button autofocus aria-label="关闭图版">×</button></form></div>
     <div class="viewer-canvas" id="viewer-canvas" role="region" aria-label="放大的体渲染"><img alt=""></div>
     <div class="viewer-foot"><button type="button" class="zoom" aria-pressed="false" aria-controls="viewer-canvas">原始尺寸 <span aria-hidden="true">1:1</span></button><a>在浏览器打开原图 ↗</a></div>
   </dialog>

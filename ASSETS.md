@@ -30,7 +30,7 @@
 
 ### ConeFDK：POPI 胸部 CBCT
 
-`assets/popi-lung-orbit.gif` 与 `assets/popi-lung-orbit.png` 是 [ConeFDK](https://github.com/EtherealBian/cone-fdk) 对同一静态体积的旋转渲染与静帧。该体积来自 644 幅实测胸部投影；图中只显示局部肺区，颜色与透明度用于显示。
+`assets/popi-reconstruction-plate.gif` 与 `assets/popi-reconstruction-plate.png` 是 [ConeFDK](https://github.com/EtherealBian/cone-fdk) 同一张图版的动态与静态版本。左侧保留 644 幅实测投影重建出的局部肺区，7.2 秒旋转一周；右侧重排[项目原创原理图](https://github.com/EtherealBian/cone-fdk/blob/main/assets/cone-beam.svg)，底部标出 FDK 处理顺序。右侧胸廓是几何示意，不是患者影像。
 
 数据来源：Léon Bérard Cancer Center 与 CREATIS Laboratory（法国里昂）。J. Vandemeulebroucke、D. Sarrut、P. Clarysse，*The POPI-model, a point-validated pixel-based breathing thorax model*，ICCR 2007。[使用与引用说明](https://github.com/open-vv/popi-model/blob/master/popi-model.md) · [RTK 投影示例](https://docs.openrtk.org/en/latest/applications/rtkfourdconjugategradient/README.html)。
 
@@ -54,6 +54,6 @@
 | 04 图像处理 | `elinx-competition-demo.png` 为竞赛实拍；右侧边缘图由同一屏幕裁片离线计算（两向 Sobel 梯度绝对值之和 > 80），非板上截图。串口、双路输出及跨域依据[工程协议](https://github.com/EtherealBian/elinx-vision-stream/blob/11b7c3dd3abe4609ec54cea3117e6ea57d33084b/docs/ARCHITECTURE.md)，波形仅示意事件先后。`vision-density-3.png` 保存从独立 CNN 的[归档 RAW8 样本](https://github.com/EtherealBian/elinx-vision-stream/blob/11b7c3dd3abe4609ec54cea3117e6ea57d33084b/fpga/cnn_standalone/new_capture/3/raw8_digit_3_20260622_155426_733_0018.raw)导出的 32 × 32 特征值：取 (320, 104) 起的 640 × 512 ROI，每格统计像素值 ≤ 112 的数量并右移三位。墨绿色仅表示密度，不表示预测类别。 |
 | 05 超声阵列 | `n60-hardware.jpg` 实拍。换能器斜视图投影自 [N60 工程的 12 个局部坐标、5 个子阵朝向与碗面半径](https://github.com/EtherealBian/n60-ultrasonic-phased-array/blob/05a0002d54e6c3cd4d754f1168ba83c06418adcf/generate_n60_csv.py)，仅表示标称几何。串口帧与校验后整组提交见[协议解析器](https://github.com/EtherealBian/n60-ultrasonic-phased-array/blob/05a0002d54e6c3cd4d754f1168ba83c06418adcf/adc_capture/adc_capture.srcs/sources_1/new/uart_protocol_parser.sv)；音频处理见[顶层](https://github.com/EtherealBian/n60-ultrasonic-phased-array/blob/05a0002d54e6c3cd4d754f1168ba83c06418adcf/adc_capture/adc_capture.srcs/sources_1/new/top_ultrasound_array.sv)。三行波形按[PWM 模块](https://github.com/EtherealBian/n60-ultrasonic-phased-array/blob/05a0002d54e6c3cd4d754f1168ba83c06418adcf/adc_capture/adc_capture.srcs/sources_1/new/pwm60_generator.sv)对同一周期分别改变中心和脉宽，是逻辑示意，非示波器或声场实测。 |
 | 06 UAVCount | 原始 `assets/uavcount-pipeline.webp` / `assets/uavcount-pipeline.svg`，原样展示水岸检测与计数四步流程。水岸画面是合成示意；回归基于 156 段半合成视频。三帧判据另见 `uavcount-counting.svg`。 |
-| 07 ConeFDK | 首页与详情页共用上述 POPI 局部肺区体渲染；静帧保持相同取景。 |
+| 07 ConeFDK | 首页与详情页共用上述 POPI 重建与 CUDA 原理合成图，静帧保持相同版式。 |
 | 08 推理编译器 | 首页封面 `sparkfuse-system-cover.webp`（1080 × 720）由同一生成器的 `sparkfuse-system-cover.svg` 导出（Sharp，180 dpi，WebP quality 91）。三段图解按 3:2 画布重新排版，不裁切。点击仍打开 `sparkfuse-system-full.webp`；照片署名与许可见上节。 |
 | 09 RISC-V Linux SoC | 原创地址图、五级流水与串口引导图。数据来自同一固定版本的[启动对照](https://github.com/EtherealBian/vcu118-rocket-soc/blob/279b0202c83c3b1dc8dfda4d3efeaa2a3f3433af/docs/validation.md)、[Rocket 单核 CoreMark](https://github.com/EtherealBian/vcu118-rocket-soc/blob/279b0202c83c3b1dc8dfda4d3efeaa2a3f3433af/docs/coremark-1000-compilers-board.json)与[BOOM RTL 周期](https://github.com/EtherealBian/vcu118-rocket-soc/blob/279b0202c83c3b1dc8dfda4d3efeaa2a3f3433af/docs/perf-mega-o2.json)。 |
