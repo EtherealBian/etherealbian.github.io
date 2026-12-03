@@ -34,8 +34,6 @@
 
 数据来源：Léon Bérard Cancer Center 与 CREATIS Laboratory（法国里昂）。J. Vandemeulebroucke、D. Sarrut、P. Clarysse，*The POPI-model, a point-validated pixel-based breathing thorax model*，ICCR 2007。[使用与引用说明](https://github.com/open-vv/popi-model/blob/master/popi-model.md) · [RTK 投影示例](https://docs.openrtk.org/en/latest/applications/rtkfourdconjugategradient/README.html)。
 
-- `assets/plates/vcu118-rocket-boot.svg`：本站原创启动路径图。根据 VCU118 Rocket 工程的入口地址和流水级绘制，非板上实拍或实测时序。
-
 <a id="sparkfuse-artwork"></a>
 
 ### SparkFuse：QKV 融合图版
@@ -48,9 +46,9 @@
 - `assets/plates/sparkfuse-qkv-atlas.webp` 是原创 CUDA 工程剖面图。颜色区分 Q/K/V 三组权重，区间标的是列索引。总览与剖面共用一套绘图代码。数据分别来自[四层 BERT](https://github.com/EtherealBian/spark-fuse/blob/dcc775fb960986ed85d16b217ec17e3d295a058b/reports/stacked-bert-gb10.json)、[Qwen 双请求](https://github.com/EtherealBian/spark-fuse/blob/dcc775fb960986ed85d16b217ec17e3d295a058b/reports/qwen32b-fork/timing.json)和[GLM 固定长度请求](https://github.com/EtherealBian/spark-fuse/blob/dcc775fb960986ed85d16b217ec17e3d295a058b/reports/glm45-355b/timing.json)。
 - 重绘：安装 Pillow 后，运行 `python tools/draw_sparkfuse.py <上述提交的reports目录> <原始照片.jpg> <输出目录>`。使用照片页 2026-05-19 20:07 UTC 版的原尺寸文件（SHA-256 `6c0e2a9efe3a29fafc07a34d71e7e31903b7b4d4d2a55368b34182a39dc7005a`）。生成器校验照片和报告，输出含照片的 `sparkfuse-system.svg` 与独立的 `qkv-warm-detail.svg`。在已安装 Noto Sans SC、Bahnschrift、Consolas 的环境，使用 Sharp 以 180 dpi 读取总览 SVG，先渲染为 2080 × 1300，再分别按两档宽度导出 WebP（quality 91、smartSubsample、effort 6）。
 
-### 首页工程图版 03–09
+### 首页工程图版 03–08
 
-安装 Pillow 后运行 `python -B tools/draw_project_covers.py`，即可从本站素材重建 03、04、05、09 四张独立 SVG。01、02 保留原图；06、07、08 直接引用原作品，不经这套生成器转绘。
+安装 Pillow 后运行 `python -B tools/draw_project_covers.py`，即可从本站素材重建 03、04、05 三张独立 SVG。01、02 保留原图；06、07、08 直接引用原作品，不经这套生成器转绘。
 
 | 图版 | 素材、数据与图示范围 |
 |---|---|
@@ -60,4 +58,3 @@
 | 06 UAVCount | 原始 `assets/uavcount-pipeline.webp` / `assets/uavcount-pipeline.svg`，原样展示水岸检测与计数四步流程。水岸画面是合成示意；回归基于 156 段半合成视频。三帧判据另见 `uavcount-counting.svg`。 |
 | 07 ConeFDK | 首页与详情页共用上述 POPI 重建与 CUDA 原理合成图，静帧保持相同版式。 |
 | 08 推理编译器 | 首页与详情页均引用 `sparkfuse-qkv.svg`（1080 × 720）；点击可查看完整矢量图。 |
-| 09 RISC-V Linux SoC | 原创地址图、五级流水与串口引导图。数据来自同一固定版本的[启动对照](https://github.com/EtherealBian/vcu118-rocket-soc/blob/279b0202c83c3b1dc8dfda4d3efeaa2a3f3433af/docs/validation.md)、[Rocket 单核 CoreMark](https://github.com/EtherealBian/vcu118-rocket-soc/blob/279b0202c83c3b1dc8dfda4d3efeaa2a3f3433af/docs/coremark-1000-compilers-board.json)与[BOOM RTL 周期](https://github.com/EtherealBian/vcu118-rocket-soc/blob/279b0202c83c3b1dc8dfda4d3efeaa2a3f3433af/docs/perf-mega-o2.json)。 |

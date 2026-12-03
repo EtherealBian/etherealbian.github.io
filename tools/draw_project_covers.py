@@ -1,4 +1,4 @@
-"""Draw the four detailed catalog plates from archived project evidence (Pillow).
+"""Draw the three detailed catalog plates from archived project evidence (Pillow).
 
 Run: python -B tools/draw_project_covers.py. The UAV, CT and compiler covers are
 independent originals, deliberately not generated here. Sources: ../ASSETS.md.
@@ -489,103 +489,6 @@ def n60():
     d.save("atlas-05-array.svg")
 
 
-def rocket():
-    d = page(
-        9, "RISC-V Linux SoC", "从复位向量到 Linux",
-        "VCU118 · 单核 RV64GC · 五级流水 · 100 MHz", None,
-        "上半图为 Rocket 地址图和硬件通路，中部为串口自解压启动链；下方分别给出实板启动时间、单核 CoreMark 与 BOOM RTL 周期。",
-    )
-    section(d, 34, 146, "a", "启动地址图", BLUE)
-    d.rect(34, 167, 300, 236, DARK, r=4)
-    t(d, 51, 195, "物理地址", 17, WHITE, 600)
-    d.path("M66 218V367", "#81a99f", 1.5)
-    for i, (addr, name) in enumerate([
-        ("0x00010000", "复位 · Boot ROM"),
-        ("0x80000000", "DDR4 · 原始固件入口"),
-        ("0x80200000", "Linux 内核入口"),
-        ("0x84000000", "自解压程序重定位"),
-    ]):
-        yy = 221 + i * 48
-        d.circ(66, yy, 5, GOLD if i == 0 else MINT, DARK)
-        t(d, 84, yy + 4, addr, 19, WHITE, 610, cls="mono")
-        t(d, 84, yy + 24, name, 15, MINT)
-    section(d, 356, 146, "b", "配置与执行路径", GREEN)
-    # Functional board schematic, not a photograph or device floorplan.
-    d.rect(355, 167, 691, 236, "#edf4ef", "#adc6ba", 9)
-    for xx in [367, 1033]:
-        for yy in [180, 390]:
-            d.circ(xx, yy, 4.2, "#fafcfa", "#a8bbb2")
-            d.circ(xx, yy, 1.4, "#a1b5aa")
-    t(d, 376, 194, "VCU118   /   功能示意", 17, GREEN, 600)
-    t(d, 1019, 194, "RV64GC · 100 MHz", 17, GREEN, 620, "end", "mono")
-    for yy, key, label in [(231, "J106", "JTAG 配置"), (304, "J4", "UART 收发")]:
-        d.rect(375, yy, 97, 49, "#d9e5df", "#90a99b", 3)
-        t(d, 383, yy + 20, key, 17, NAVY, 650, cls="mono")
-        t(d, 383, yy + 41, label, 14, SLATE)
-    d.wire("M473 254h30v-45h41")
-    t(d, 548, 205, "配置逻辑", 13, SLATE)
-    d.wire("M473 329h32v14h34")
-    d.rect(543, 216, 333, 151, "#c1d7ca", "#8aaf99", 4)
-    d.rect(550, 222, 320, 139, "#fbfcf7", "#95af9c", 3)
-    t(d, 565, 251, "Rocket 单核", 22, GREEN, 650)
-    t(d, 853, 249, "五级流水", 16, SLATE, 550, "end")
-    for j, (name, note) in enumerate(
-        [("IF", "取指"), ("ID", "译码"), ("EX", "执行"), ("MEM", "访存"), ("WB", "写回")]
-    ):
-        xx = 560 + j * 60
-        poly(
-            d,
-            [(xx, 270), (xx + 49, 270), (xx + 55, 289), (xx + 49, 309), (xx, 309), (xx + 5, 289)],
-            ["#dbe9ed", "#d6e8e5", "#c2ded1", "#d6e8e5", "#e2ebdc"][j],
-        )
-        center(d, xx + 27, 295, name, 17, GREEN, 650, "mono")
-        center(d, xx + 27, 339, note, 15, SLATE)
-    for i in range(13):
-        xx = 564 + i * 24
-        d.path(f"M{xx} 211v5m0 151v5", "#839e8d", 1.7)
-    for yy, dev in [(242, "Boot ROM"), (313, "DDR4")]:
-        d.rect(914, yy, 107, 45, "#dce5db", "#95aa93", 2)
-        center(d, 967, yy + 29, dev, 16, GREEN, 620, "mono")
-        d.path(f"M877 {yy + 22}h37", "#90a797", 1.4)
-    t(d, 1019, 389, "UART 115200 · 8N1", 15, GREEN, 550, "end", "mono")
-    section(d, 34, 439, "c", "自解压引导路径", GREEN)
-    nodes = [(46, "Boot ROM", "J4 接收压缩载荷"), (258, "DDR4 自解压", "LZ4 还原 · CRC32 校验"),
-             (518, "OpenSBI", "M 模式交接"), (694, "Linux 6.6.65", "S 模式 · Sv39"),
-             (913, "BusyBox", "initramfs · shell")]
-    for i, (x, name, note) in enumerate(nodes):
-        d.circ(x, 465, 4.5, GREEN if i < 4 else AMBER)
-        if i + 1 < len(nodes): d.wire(f"M{x + 7} 465H{nodes[i + 1][0] - 8}")
-        t(d, x, 495, name, 19, NAVY, 650)
-        t(d, x, 519, note, 15, SLATE)
-    d.path("M34 540H1046", RULE)
-    # Each panel has its own unit; bar lengths encode only like-for-like measurements.
-    d.path("M408 557V690M702 557V690", RULE)
-    section(d, 34, 573, "d", "串口引导 · 实板", BLUE)
-    t(d, 34, 603, "J4 开始发送 → shell 应答", 16, SLATE)
-    for i, (label, time, tone) in enumerate([("原始", 495.050, BLUE), ("自解压", 194.469, GREEN)]):
-        yy = 631 + 39*i
-        t(d, 34, yy + 4, label, 16, NAVY, 580)
-        d.rect(99, yy - 8, 150, 10, PALE, r=3)
-        d.rect(99, yy - 8, 150*time/495.050, 10, tone, r=3)
-        t(d, 385, yy + 4, f"{time:.3f} s", 19, tone, 620, "end", "mono")
-    section(d, 428, 573, "e", "单核 CoreMark", GREEN)
-    t(d, 428, 603, "Rocket · Linux 用户态", 16, SLATE)
-    t(d, 428, 646, "254.2", 38, GREEN, 650, cls="mono")
-    t(d, 553, 644, "次 / 秒", 18, NAVY, 550)
-    t(d, 428, 674, "GCC 15.1 · LTO · Zba/Zbb", 16, SLATE)
-    section(d, 722, 573, "f", "BOOM · RTL", BLUE)
-    t(d, 1046, 574, "−8.5%", 21, GREEN, 650, "end", "mono")
-    t(d, 722, 603, "单核宽度对照 · 周期 / 轮", 16, SLATE)
-    for i, (label, cycles, tone) in enumerate([("三路", 177191.75, BLUE), ("四路", 162125.50, GREEN)]):
-        yy = 631 + 39*i
-        t(d, 722, yy + 4, label, 16, NAVY, 580)
-        d.rect(766, yy - 8, 109, 10, PALE, r=3)
-        d.rect(766, yy - 8, 109*cycles/177191.75, 10, tone, r=3)
-        t(d, 1046, yy + 4, f"{cycles:,.2f}", 19, tone, 620, "end", "mono")
-    meta(d, "EtherealBian/vcu118-rocket-soc @ 279b0202c83c3b1dc8dfda4d3efeaa2a3f3433af: docs/validation.md, docs/bring-up.md, docs/coremark-1000-compilers-board.json, docs/perf-mega-o2.json.")
-    d.save("atlas-09-rocket.svg")
-
-
 if __name__ == "__main__":
-    for draw in [phase, vision, n60, rocket]:
+    for draw in [phase, vision, n60]:
         draw()

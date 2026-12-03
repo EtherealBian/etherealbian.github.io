@@ -9,10 +9,9 @@ Xiangyu Bian 的个人作品集，静态 HTML / CSS / JavaScript。没有构建�
 ## 内容维护
 
 - `index.html`：独立封面用 “Signals. Logic. Quantum.” 搭配原有环形线稿，独立的 About Me 在姓名旁保留原头像，左侧列出简介和教育经历，右侧介绍研究方向。章节依次为 About Me、Experience、Research、Projects、Honors，联系方式在页脚。历史锚点仍在；项目标题通向独立记录页，仓库链接和原图入口分开。
-- `work/*.html`：九份可单独访问的静态记录。每份含完整图版、图注、读图笔记、项目特有的对照表，以及相邻项目导航。直接修改相应 HTML 即可，无需重新生成。
+- `work/*.html`：八份可单独访问的静态记录。每份含完整图版、图注、读图笔记、项目特有的对照表，以及相邻项目导航。直接修改相应 HTML 即可，无需重新生成。
 - 第 07 项 ConeFDK 的首页封面和详情页共用 一张合成图：左侧是 POPI 局部肺区的旋转渲染，右侧是锥束采集与 CUDA 反投影示意；减少动态效果时显示同版静帧。
 - 第 08 项 SparkFuse 将 PyTorch 推理子图编译为 CUDA。首页、详情页与项目 README 共用一张 QKV 融合图，展示 DGX Spark 上四层 BERT 的内核启动数与 CUDA Graph 设备时间。
-- 第 09 项 RISC-V Linux SoC：`work/vcu118-rocket.html` 展示 VCU118 上的 Rocket 自解压引导与单核 CoreMark，并单独比较三路、四路 BOOM 的 RTL 周期。
 - `style.css`、`dossier.css`：站点通用与工程记录页样式。`portfolio.js` 仅增强首页导航、筛选、标题动效；`viewer.js` 增强标记为 `data-plate` 的原图链接。无 JavaScript 时正文、记录页、原图和目录仍然可用。
 - `assets/plates/vitis-hls-architecture.svg`：单图讲解三种算子的原理、微架构与周期，以及决赛频谱仪信号链和真实竞赛界面读数。另有三幅算子微架构与一幅决赛系统图；执行 `python tools/draw_vitis.py` 可重绘五幅 SVG。五个竞赛项目在首页及详情页均显示已核对的荣誉。Yosys 的高清机制图与项目仓库同步，首页与详情页共用由其生成的 WebP 预览。其他素材来源见 [图像说明](ASSETS.md)。
 - 主页的 View CV 和 Download CV 共用 `assets/etherealbian-cv.pdf`（B5 双页 XeLaTeX 版）；`cv.html` 为旧地址保留跳转。替换 PDF 时同步更新链接的版本参数。

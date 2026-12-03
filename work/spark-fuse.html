@@ -47,7 +47,7 @@
       <p>残差归一化先算 <code>r = x + skip</code>，再归一化得到 <code>y</code>。只返回 <code>y</code>，残差可以留在线程里；改为返回 <code>(y, r)</code>，生成的 CUDA 就多一条写回 <code>out1</code> 的语句。Linux CPU 即可导出这两个版本，直接对照源码。</p>
       <div class="bench-links"><a href="https://github.com/EtherealBian/spark-fuse#readme">安装与复现命令 ↗</a><a href="https://github.com/EtherealBian/spark-fuse/blob/main/examples/residual_return.py">查看导出示例 ↗</a></div>
     </section>
-    <nav class="sheet-end" aria-label="相邻项目"><a href="cone-fdk.html"><small>← 上一个项目 · 07</small>ConeFDK</a><a href="vcu118-rocket.html"><small>下一个项目 · 09 →</small>RISC-V Linux SoC</a></nav>
+    <nav class="sheet-end" aria-label="相邻项目"><a href="cone-fdk.html"><small>← 上一个项目 · 07</small>ConeFDK</a><a href="../index.html#projects"><small>返回首页 →</small>项目目录</a></nav>
   </main>
   <dialog id="viewer" aria-labelledby="viewer-title">
     <div class="viewer-bar"><h2 id="viewer-title">QKV 投影融合</h2><form method="dialog"><button autofocus aria-label="关闭图版">×</button></form></div>
