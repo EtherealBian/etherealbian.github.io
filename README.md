@@ -8,7 +8,7 @@ Xiangyu Bian 的个人作品集，静态 HTML / CSS / JavaScript。没有构建�
 
 ## 内容维护
 
-- `index.html`：独立封面用 “Signals. Logic. Quantum.” 搭配原有环形线稿，独立的 About Me 在姓名旁保留原头像，左侧列出简介和教育经历，右侧介绍研究方向。章节依次为 About Me、Experience、Research、Projects、Honors，联系方式在页脚。历史锚点仍在；项目标题通向独立记录页，仓库链接和原图入口分开。
+- `index.html`：独立封面用 “Signals. Logic. Quantum.” 搭配桌面壁纸与纸色渐变，独立的 About Me 在姓名旁保留原头像，左侧列出简介和教育经历，右侧介绍研究方向。章节依次为 About Me、Experience、Research、Projects、Honors，联系方式在页脚。历史锚点仍在；项目标题通向独立记录页，仓库链接和原图入口分开。
 - `work/*.html`：八份可单独访问的静态记录。每份含完整图版、图注、读图笔记、项目特有的对照表，以及相邻项目导航。直接修改相应 HTML 即可，无需重新生成。
 - 第 07 项 ConeFDK 的首页封面和详情页共用 一张合成图：左侧是 POPI 局部肺区的旋转渲染，右侧是锥束采集与 CUDA 反投影示意；减少动态效果时显示同版静帧。
 - 第 08 项 SparkFuse 将 PyTorch 推理子图编译为 CUDA。首页、详情页与项目 README 共用一张 QKV 融合图，展示 DGX Spark 上四层 BERT 的内核启动数与 CUDA Graph 设备时间。

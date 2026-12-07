@@ -14,7 +14,8 @@
 | `geometry.webp` | 来自 [N60 阵元分布图](https://github.com/EtherealBian/n60-ultrasonic-phased-array/blob/05a0002d54e6c3cd4d754f1168ba83c06418adcf/docs/images/fig_array_top.png)，保留坐标与图例。 |
 | `cnn.webp` | 来自 [eLinex FPGA 数字识别流水线](https://github.com/EtherealBian/elinx-vision-stream/blob/11b7c3dd3abe4609ec54cea3117e6ea57d33084b/docs/cnn-pipeline.png)，保留完整流程。 |
 
-- `assets/harmonic-study.svg` / `harmonic-study-small.svg`：沿用之前的三叶环面结线稿，小屏使用笔画较粗的版本；仅为封面图形，不是实验数据。
+- `assets/cover-wallpaper.webp` / `assets/cover-wallpaper-small.webp`：由站主提供的桌面壁纸压缩，用作首页首屏背景；后续章节沿用纸色。
+- `assets/harmonic-study.svg` / `harmonic-study-small.svg`：沿用之前的三叶环面结线稿，小屏使用笔画较粗的版本；为旧版封面图形，不是实验数据。
 - `assets/portfolio-cover.jpg`：从独立扉页的三个英文词、原有环形线稿及研究方向导出的 1200 × 630 社交分享图。首页不请求这张图片。
 - `assets/orbit.svg`：原创轨道标志，用在导航和 favicon。About Me 的姓名旁使用原有 `assets/avatar.jpg`，右侧研究方向只用文字。
 - 论文旁的点阵和扫描线是标为“概念示意”的视觉辅助，**不是荧光实验图或重建结果**。原站未提供论文原图、作者表或公开全文地址。
