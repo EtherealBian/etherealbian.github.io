@@ -548,38 +548,16 @@ details[open] > summary .icon {
   border-inline-start: 1px solid currentColor;
   transform: translateY(-50%);
 }
-.cover-topics {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  align-items: baseline;
-  gap: .42em 1.2em;
-  margin-block-start: 1.15rem;
-  font-size: .96em;
-  line-height: 1.65;
+.cover-summary {
+  max-inline-size: 32em;
+  margin-block-start: 1rem;
+  line-height: 1.85;
+  text-wrap: pretty;
+  line-break: strict;
 }
-.cover-topics dt {
-  color: #31564d;
-  font: italic 1.24em/1.35 var(--display);
-}
-.cover-topics dd { min-width: 0; }
-.cover-topics ul {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: .9em;
-  overflow: hidden;
-}
-.cover-topics li { position: relative; }
-.cover-topics li::before {
-  content: "";
-  position: absolute;
-  inset-inline-start: -.45em;
-  inset-block-start: .825em;
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: currentColor;
-  transform: translate(-50%, -50%);
-}
+.cover-summary p + p { margin-block-start: .55em; }
+.cover-summary strong { display: inline-block; max-inline-size: 100%; color: #31564d; }
+.cover-summary [lang="en"] { font-size: .94em; }
 @media (max-width: 680px) {
   .wallpaper-cover { --art-height: clamp(196px, 50vw, 305px); }
   .cover-wallpaper {
@@ -596,10 +574,6 @@ details[open] > summary .icon {
   .cover-inner { padding-block: calc(var(--art-height) - 28px) 26px; }
   .cover-inner h1 { font-size: clamp(2.6rem, 10.5cqi, 3.9rem); }
   .cover-focus { max-width: none; margin-top: 16px; font-size: .94rem; }
-}
-@media (max-width: 480px) {
-  .cover-topics { gap: .65em .85em; }
-  .cover-topics dt { font-size: 1.18em; }
 }
 /* About：左栏是个人与教育经历，右栏用浅色卡片列出研究方向。 */
 #about { padding-block-start: clamp(28px, 3vw, 44px); }
